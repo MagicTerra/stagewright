@@ -12,6 +12,14 @@ does not control, which is the only level that proves a claim about such code).
 
 ## 2026-12-03
 
+### A chunk unload or reload can wait in seconds
+
+`mc.test.chunks`' `unload` and `reload` waited only `withinTicks` server ticks for a chunk to be saved out of memory
+or read back, work done on worker threads that do not follow the tick, so a suite running at 100 ticks a second had to
+guess a budget that also depended on the machine. They take `withinSeconds` now, a wall-clock wait that replaces
+`withinTicks` when given, and both answers carry `millis`, the wall-clock time waited, beside `ticks`. The built-in
+steps take it as `chunk.unload: {at, withinSeconds}`. `withinTicks` is unchanged. **Compiled**.
+
 ### A plot waits for its chunks in real time
 
 A plot's lease judged its wait for chunks in server ticks: a stall after 1200 ticks with no plot's chunk becoming

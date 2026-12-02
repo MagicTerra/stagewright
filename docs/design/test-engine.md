@@ -123,7 +123,8 @@ on. The samples are taken by the wait's own condition, so nothing is added to th
 
 Both kinds share the built-in steps `place: {at, block, as}`, `insert: {into, items}`, `container: {of, …}` (what
 the container holds, item id to count, its other keys an expectation of that), `chunk.unload` and `chunk.reload`
-(`at`, or `{at, within}`), `store.put: {key: value}` and `store.get: key` ([after a restart](#tests-after-a-restart)).
+(`at`, or `{at, within}` in server ticks, or `{at, withinSeconds}` in wall-clock seconds, which holds at any tick
+rate as saving and reading the chunk do not follow the tick), `store.put: {key: value}` and `store.get: key` ([after a restart](#tests-after-a-restart)).
 A position there is a handle a `place` named with `as` (in YAML also `${name}`),
 `[x, y, z]` inside the test's plot, or `{x, y, z}` in the world. A script may not register a step under a built-in
 name. A Java method annotated `@Step("name")` is a named step too, taken the same way: it is public and static, takes

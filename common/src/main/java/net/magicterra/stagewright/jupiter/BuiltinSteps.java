@@ -112,7 +112,10 @@ final class BuiltinSteps {
         return contents;
     }
 
-    /** {@code chunk.unload: at} or {@code {at, within}}: the chunk holding that position, out of memory or back. */
+    /**
+     * {@code chunk.unload: at} or {@code {at, within}} (ticks) or {@code {at, withinSeconds}}: the chunk holding that
+     * position, out of memory or back.
+     */
     private static Object chunk(ScriptContext context, String op, Object args) {
         Map<?, ?> map = args instanceof Map<?, ?> m && m.containsKey(AT_KEY) ? m : Map.of(AT_KEY, args);
         Map<String, Object> params = new LinkedHashMap<>();
@@ -120,6 +123,9 @@ final class BuiltinSteps {
         params.put("pos", ScriptHandles.position(position(context, map.get(AT_KEY))));
         if (map.containsKey("within")) {
             params.put("withinTicks", map.get("within"));
+        }
+        if (map.containsKey("withinSeconds")) {
+            params.put("withinSeconds", map.get("withinSeconds"));
         }
         Object reply = context.call("mc.test.chunks", params);
         if (!(reply instanceof Map<?, ?> r) || !Boolean.TRUE.equals(r.get("done"))) {

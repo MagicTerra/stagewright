@@ -8,6 +8,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.magicterra.stagewright.StageWrightCommon;
@@ -75,8 +77,8 @@ final class TestQueriesService implements TestQueriesApi {
     @Override
     public CompletionStage<ChunksReply> chunks(ChunksOp op, CallContext ctx) {
         return onServer(server -> switch (op) {
-            case Unload u -> unload(level(server, u.dimension()), u.pos(), u.withinTicks());
-            case Reload r -> reload(level(server, r.dimension()), r.pos(), r.withinTicks());
+            case Unload u -> unload(level(server, u.dimension()), u.pos(), u.withinTicks(), u.withinSeconds());
+            case Reload r -> reload(level(server, r.dimension()), r.pos(), r.withinTicks(), r.withinSeconds());
         });
     }
 
@@ -378,33 +380,63 @@ final class TestQueriesService implements TestQueriesApi {
         return location;
     }
 
-    private static CompletionStage<ChunksReply> unload(ServerLevel level, BlockPosition pos, int within) {
+    private static CompletionStage<ChunksReply> unload(
+            ServerLevel level, BlockPosition pos, int ticks, Optional<Integer> seconds) {
         ChunkPos chunk = chunkOf(pos);
         level.setChunkForced(chunk.x, chunk.z, false);
         int start = level.getServer().getTickCount();
-        return ServerTicks.await(() -> !loaded(level, chunk), within)
+        long started = System.nanoTime();
+        return await(() -> !loaded(level, chunk), ticks, seconds)
                 .thenApply(done -> new Unloaded(
                         chunk.x,
                         chunk.z,
                         done,
                         level.getServer().getTickCount() - start,
+                        millisSince(started),
                         done ? Optional.empty() : Optional.of(heldBy(level, chunk))));
     }
 
-    private static CompletionStage<ChunksReply> reload(ServerLevel level, BlockPosition pos, int within) {
+    private static CompletionStage<ChunksReply> reload(
+            ServerLevel level, BlockPosition pos, int ticks, Optional<Integer> seconds) {
         ChunkPos chunk = chunkOf(pos);
         level.setChunkForced(chunk.x, chunk.z, true);
         int start = level.getServer().getTickCount();
-        return ServerTicks.await(
+        long started = System.nanoTime();
+        return await(
                         () -> level.getChunkSource().hasChunk(chunk.x, chunk.z)
                                 && level.areEntitiesLoaded(chunk.toLong()),
-                        within)
+                        ticks,
+                        seconds)
                 .thenApply(done -> new Reloaded(
                         chunk.x,
                         chunk.z,
                         done,
                         level.getServer().getTickCount() - start,
+                        millisSince(started),
                         done ? entitiesIn(level, chunk) : 0));
+    }
+
+    /**
+     * Whether {@code condition} came to hold within {@code ticks}, or within {@code seconds} of wall-clock time when
+     * given; still checked once a tick, on the server thread, either way.
+     */
+    private static CompletableFuture<Boolean> await(BooleanSupplier condition, int ticks, Optional<Integer> seconds) {
+        if (seconds.isEmpty()) {
+            return ServerTicks.await(condition, ticks);
+        }
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds.get());
+        boolean[] held = new boolean[1];
+        return ServerTicks.await(
+                        () -> {
+                            held[0] = condition.getAsBoolean();
+                            return held[0] || System.nanoTime() - deadline >= 0;
+                        },
+                        Integer.MAX_VALUE)
+                .thenApply(ended -> held[0]);
+    }
+
+    private static long millisSince(long started) {
+        return TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started);
     }
 
     private static boolean loaded(ServerLevel level, ChunkPos chunk) {

@@ -48,7 +48,11 @@ public final class ChunksContracts {
             @Doc("Server ticks to wait for the chunk and its entities to leave memory.")
             @Default("200")
             @Range(min = 1, max = 6000)
-            int withinTicks)
+            int withinTicks,
+
+            @Doc("Wall-clock seconds to wait instead of withinTicks, which is then not read. Saving runs on worker"
+                    + " threads that do not follow the tick, so this is the wait that holds at any tick rate.")
+            Optional<@Range(min = 1, max = 600) Integer> withinSeconds)
             implements ChunksOp {}
 
     /** Forces a chunk loaded and waits until its entities are read back. */
@@ -60,7 +64,11 @@ public final class ChunksContracts {
             @Doc("Server ticks to wait for the chunk and its entities to be read back.")
             @Default("200")
             @Range(min = 1, max = 6000)
-            int withinTicks)
+            int withinTicks,
+
+            @Doc("Wall-clock seconds to wait instead of withinTicks, which is then not read. Reading runs on worker"
+                    + " threads that do not follow the tick, so this is the wait that holds at any tick rate.")
+            Optional<@Range(min = 1, max = 600) Integer> withinSeconds)
             implements ChunksOp {}
 
     /** The answers {@code mc.test.chunks} gives, one per {@link ChunksOp} variant. */
@@ -74,10 +82,14 @@ public final class ChunksContracts {
             int chunkX,
             int chunkZ,
 
-            @Doc("False when withinTicks ran out with the chunk still in memory.")
+            @Doc("False when the wait ran out with the chunk still in memory.")
             boolean done,
 
             @Doc("Server ticks waited.") @Range(min = 0) int ticks,
+
+            @Doc("Wall-clock milliseconds waited.") @Range(min = 0)
+            long millis,
+
             @Doc("When not done, what still held it.") Optional<@Length(max = 256) String> heldBy)
             implements ChunksReply {}
 
@@ -87,10 +99,13 @@ public final class ChunksContracts {
             int chunkX,
             int chunkZ,
 
-            @Doc("False when withinTicks ran out before the chunk and its entities were back.")
+            @Doc("False when the wait ran out before the chunk and its entities were back.")
             boolean done,
 
             @Doc("Server ticks waited.") @Range(min = 0) int ticks,
+
+            @Doc("Wall-clock milliseconds waited.") @Range(min = 0)
+            long millis,
 
             @Doc("Entities in the chunk once done; 0 when not.") @Range(min = 0)
             int entities)
