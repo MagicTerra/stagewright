@@ -12,6 +12,15 @@ does not control, which is the only level that proves a claim about such code).
 
 ## 2026-12-03
 
+### A plot waits for its chunks in real time
+
+A plot's lease judged its wait for chunks in server ticks: a stall after 1200 ticks with no plot's chunk becoming
+ready, a limit at 6000. Chunks are generated and read on worker threads that do not follow the tick, so a scene that
+raised its tick rate to 200 gave them six seconds, and a new plot far out in the Aether failed with "stopped loading: 0
+of 1 ready after 1200 ticks" in two runs of three. The wait now stalls after a minute with no plot's chunk becoming
+ready and gives up after ten minutes while they keep coming, whatever the tick rate, and the failure says how many
+seconds it waited. **Compiled**, with the unit tests of the stall rule.
+
 ### The CLI's scene line counts a file that did not load
 
 A test file that failed on its own, such as a script Rhino refused to load, was counted as a failure in the JUnit XML

@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import net.magicterra.stagewright.StageWrightCommon;
@@ -58,11 +59,11 @@ final class PlotImpl implements Plot, ExtensionContext.Store.CloseableResource {
     /** Distance 2 from full is the level {@code setChunkForced} gives: entity-ticking. */
     private static final int TICKET_DISTANCE = 2;
 
-    /** A minute of ticks in which no waiting plot gets a chunk ready is a server that stopped generating. */
-    private static final int CHUNK_STALL_TICKS = 1200;
+    /** A minute in which no waiting plot gets a chunk ready is a server that stopped generating. */
+    private static final long CHUNK_STALL_NANOS = TimeUnit.MINUTES.toNanos(1);
 
     /** The longest a plot waits for its chunks while they keep coming, behind every other plot leased at once. */
-    private static final int CHUNK_LOAD_LIMIT_TICKS = 6000;
+    private static final long CHUNK_LOAD_LIMIT_NANOS = TimeUnit.MINUTES.toNanos(10);
 
     private static final String LIST_SEPARATOR = ", ";
 
@@ -329,34 +330,39 @@ final class PlotImpl implements Plot, ExtensionContext.Store.CloseableResource {
         int total = chunkCount();
         long[] reading = new long[2];
         ChunkProgress[] progress = new ChunkProgress[1];
-        // Evaluated on the server thread, once a tick; true also on a stall or at the limit, told apart below.
+        // Evaluated on the server thread, once a tick; true also on a stall or at the limit, told apart below. Judged
+        // in wall-clock time, as the chunks come from worker threads, so the tick budget is only an outer bound.
         game.await()
-                .within(CHUNK_LOAD_LIMIT_TICKS + 1)
+                .within(Integer.MAX_VALUE)
                 .as("the chunks of " + this + " to load")
                 .until(() -> {
-                    long tick = server.getTickCount();
+                    long now = System.nanoTime();
                     if (progress[0] == null) {
-                        progress[0] = new ChunkProgress(ChunkProgress.ANY_PROGRESS, CHUNK_STALL_TICKS, tick);
+                        progress[0] = new ChunkProgress(ChunkProgress.ANY_PROGRESS, CHUNK_STALL_NANOS, now);
                     }
                     int ready = readyChunks(server);
                     reading[0] = ready;
-                    reading[1] = tick;
+                    reading[1] = now;
                     return ready == total
-                            || progress[0].stalled(ready, tick)
-                            || progress[0].waited(tick) >= CHUNK_LOAD_LIMIT_TICKS;
+                            || progress[0].stalled(ready, now)
+                            || progress[0].waited(now) >= CHUNK_LOAD_LIMIT_NANOS;
                 });
         if (reading[0] == total) {
             return;
         }
         ChunkProgress p = progress[0];
-        long tick = reading[1];
-        String got = reading[0] + " of " + total + " ready after " + p.waited(tick) + " ticks";
-        if (p.ticksWithoutProgress(tick) >= CHUNK_STALL_TICKS) {
+        long now = reading[1];
+        String got = reading[0] + " of " + total + " ready after " + seconds(p.waited(now)) + " s";
+        if (p.sinceProgress(now) >= CHUNK_STALL_NANOS) {
             throw new AssertionError("the chunks of " + this + " stopped loading: " + got + ", and no plot's chunks"
-                    + " became ready in the last " + CHUNK_STALL_TICKS + " ticks");
+                    + " became ready in the last " + seconds(CHUNK_STALL_NANOS) + " s");
         }
-        throw new AssertionError("the chunks of " + this + " did not all load within " + CHUNK_LOAD_LIMIT_TICKS
-                + " ticks, though they kept coming: " + got);
+        throw new AssertionError("the chunks of " + this + " did not all load within " + seconds(CHUNK_LOAD_LIMIT_NANOS)
+                + " s, though they kept coming: " + got);
+    }
+
+    private static long seconds(long nanos) {
+        return TimeUnit.NANOSECONDS.toSeconds(nanos);
     }
 
     private int chunkCount() {
