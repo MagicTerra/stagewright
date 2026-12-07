@@ -31,13 +31,13 @@ class HarnessServiceTest {
 
     @Test
     void aPinRestoresWhatItSavedWhateverWasWrittenAfterIt() {
-        Object before = read("autoEat");
+        Object before = read("autoTotem");
         var pin = assertInstanceOf(
                 TestHarnessContracts.Pinned.class, settings(TestHarnessContracts.Pin.of(Baseline.CURRENT)));
-        settings(TestHarnessContracts.Write.of(Map.of("autoEat", !(Boolean) before)));
-        assertEquals(!(Boolean) before, read("autoEat"));
+        settings(TestHarnessContracts.Write.of(Map.of("autoTotem", !(Boolean) before)));
+        assertEquals(!(Boolean) before, read("autoTotem"));
         settings(new TestHarnessContracts.Unpin(pin.pin()));
-        assertEquals(before, read("autoEat"));
+        assertEquals(before, read("autoTotem"));
     }
 
     @Test
