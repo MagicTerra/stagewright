@@ -117,8 +117,8 @@ final class HarnessService implements TestHarnessApi {
         if (!issues.isEmpty()) {
             throw ApiException.invalidParams(issues);
         }
+        SettingsCommand.commit(w.values());
         BotApi bot = BotHooks.impl();
-        SettingsCommand.commit(bot, w.values());
         List<Entry> now = new ArrayList<>();
         for (Entry e : w.values()) {
             now.add(new Entry(e.key(), SettingsCommand.read(bot, e.key())));
