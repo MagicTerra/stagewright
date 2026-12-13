@@ -19,7 +19,10 @@ or read back, work done on worker threads that do not follow the tick, so a suit
 guess a budget that also depended on the machine. They take `withinSeconds` now, a wall-clock wait that replaces
 `withinTicks` when given, and both answers carry `millis`, the wall-clock time waited, beside `ticks`. A pause of the
 whole game, as at a breakpoint, counts at most five seconds of `withinSeconds`. The built-in steps take it as
-`chunk.unload: {at, withinSeconds}`. `withinTicks` is unchanged. **Compiled**.
+`chunk.unload: {at, withinSeconds}`. Over RPC and in scripts `withinTicks` is unchanged, but the records gained
+components, so Java that builds them changes: `new ChunksContracts.Unload(pos, dimension, withinTicks)` is now
+`new ChunksContracts.Unload(pos, dimension, withinTicks, Optional.empty())`, `Reload` likewise, and a stub that builds
+`Unloaded` or `Reloaded` passes `millis` after `ticks`. **Compiled**.
 
 ### A plot waits for its chunks in real time
 
