@@ -51,7 +51,8 @@ public final class ChunksContracts {
             int withinTicks,
 
             @Doc("Wall-clock seconds to wait instead of withinTicks, which is then not read. Saving runs on worker"
-                    + " threads that do not follow the tick, so this is the wait that holds at any tick rate.")
+                    + " threads that do not follow the tick, so this is the wait that holds at any tick rate. A pause"
+                    + " of the whole game, as at a breakpoint, counts at most five seconds.")
             Optional<@Range(min = 1, max = 600) Integer> withinSeconds)
             implements ChunksOp {}
 
@@ -67,7 +68,8 @@ public final class ChunksContracts {
             int withinTicks,
 
             @Doc("Wall-clock seconds to wait instead of withinTicks, which is then not read. Reading runs on worker"
-                    + " threads that do not follow the tick, so this is the wait that holds at any tick rate.")
+                    + " threads that do not follow the tick, so this is the wait that holds at any tick rate. A pause"
+                    + " of the whole game, as at a breakpoint, counts at most five seconds.")
             Optional<@Range(min = 1, max = 600) Integer> withinSeconds)
             implements ChunksOp {}
 

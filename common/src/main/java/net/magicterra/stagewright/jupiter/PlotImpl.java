@@ -334,7 +334,7 @@ final class PlotImpl implements Plot, ExtensionContext.Store.CloseableResource {
         GameImpl.awaitInRealTime(
                 game,
                 () -> {
-                    long now = System.nanoTime();
+                    long now = ServerTicks.runningNanos();
                     if (progress[0] == null) {
                         progress[0] = new ChunkProgress(ChunkProgress.ANY_PROGRESS, CHUNK_STALL_NANOS, now);
                     }

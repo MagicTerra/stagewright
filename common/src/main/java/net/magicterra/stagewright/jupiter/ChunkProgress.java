@@ -10,8 +10,8 @@ import java.util.concurrent.atomic.AtomicLong;
  * deadline fails exactly those plots, dozens at a time, as if the server had hung. So the wait gives up only on a
  * stall: no chunk of this plot, and none of any other plot waiting in this game, has become ready for {@code stall}.
  *
- * <p>Times are wall-clock nanoseconds, not ticks: chunks are generated and read on worker threads that do not follow
- * the tick, so a scene running at a raised tick rate would otherwise give them a fraction of the time.
+ * <p>Times are {@link ServerTicks#runningNanos()}, not ticks: chunks are generated and read on worker threads that do
+ * not follow the tick, so a scene running at a raised tick rate would otherwise give them a fraction of the time.
  */
 final class ChunkProgress {
 

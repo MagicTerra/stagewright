@@ -17,8 +17,9 @@ does not control, which is the only level that proves a claim about such code).
 `mc.test.chunks`' `unload` and `reload` waited only `withinTicks` server ticks for a chunk to be saved out of memory
 or read back, work done on worker threads that do not follow the tick, so a suite running at 100 ticks a second had to
 guess a budget that also depended on the machine. They take `withinSeconds` now, a wall-clock wait that replaces
-`withinTicks` when given, and both answers carry `millis`, the wall-clock time waited, beside `ticks`. The built-in
-steps take it as `chunk.unload: {at, withinSeconds}`. `withinTicks` is unchanged. **Compiled**.
+`withinTicks` when given, and both answers carry `millis`, the wall-clock time waited, beside `ticks`. A pause of the
+whole game, as at a breakpoint, counts at most five seconds of `withinSeconds`. The built-in steps take it as
+`chunk.unload: {at, withinSeconds}`. `withinTicks` is unchanged. **Compiled**.
 
 ### A plot waits for its chunks in real time
 
@@ -27,9 +28,10 @@ ready, a limit at 6000. Chunks are generated and read on worker threads that do 
 raised its tick rate to 200 gave them six seconds, and a new plot far out in the Aether failed with "stopped loading: 0
 of 1 ready after 1200 ticks" in two runs of three. The wait now stalls after a minute with no plot's chunk becoming
 ready and gives up after ten minutes while they keep coming, whatever the tick rate, and the failure says how many
-seconds it waited. A server that stops ticking without crashing fails the wait eleven minutes in. A wait on a world
-the test froze that fails or is given up on stops stepping that world at once, where its unused ticks used to run on
-until the test ended. **Compiled**, with the unit tests of the stall rule.
+seconds it waited. A pause of the whole game, as at a breakpoint, counts at most five seconds toward either, and a
+server that stops ticking without crashing fails the wait eleven minutes in. A wait on a world the test froze that
+fails or is given up on stops stepping that world at once, where its unused ticks used to run on until the test ended.
+**Compiled**, with the unit tests of the stall rule and of the running time.
 
 ### The CLI's scene line counts a file that did not load
 

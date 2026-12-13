@@ -3,6 +3,7 @@ package net.magicterra.stagewright.jupiter;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -13,6 +14,9 @@ import java.util.function.BooleanSupplier;
 public final class ServerTicks {
 
     private static final List<Waiter> WAITERS = new CopyOnWriteArrayList<>();
+
+    /** Far past a tick, even a server's slowest, and far short of any wait judged in real time. */
+    private static final RunningClock CLOCK = new RunningClock(TimeUnit.SECONDS.toNanos(5));
 
     private ServerTicks() {}
 
@@ -38,8 +42,18 @@ public final class ServerTicks {
         return w.done;
     }
 
+    /**
+     * Server thread: real time the server has run, in nanoseconds from an arbitrary origin, as of the last tick. Work
+     * done on worker threads, such as making and saving chunks, does not follow the tick, so a wait on it is judged in
+     * this; a pause of the whole game, as at a breakpoint, counts only a few seconds of it.
+     */
+    public static long runningNanos() {
+        return CLOCK.nanos();
+    }
+
     /** Server thread, once per tick after the tick's work. */
     static void tick() {
+        CLOCK.tick(System.nanoTime());
         for (Waiter w : WAITERS) {
             w.elapsed++;
             try {
@@ -59,6 +73,7 @@ public final class ServerTicks {
 
     /** Fail every pending wait: the server is going away and no tick will answer them. */
     static void stop() {
+        CLOCK.stop();
         for (Waiter w : WAITERS) {
             w.done.completeExceptionally(new IllegalStateException("the server stopped"));
         }

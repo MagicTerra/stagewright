@@ -417,19 +417,19 @@ final class TestQueriesService implements TestQueriesApi {
     }
 
     /**
-     * Whether {@code condition} came to hold within {@code ticks}, or within {@code seconds} of wall-clock time when
-     * given; still checked once a tick, on the server thread, either way.
+     * Whether {@code condition} came to hold within {@code ticks}, or within {@code seconds} of the server's running
+     * time ({@link ServerTicks#runningNanos()}) when given; checked once a tick, on the server thread, either way.
      */
     private static CompletableFuture<Boolean> await(BooleanSupplier condition, int ticks, Optional<Integer> seconds) {
         if (seconds.isEmpty()) {
             return ServerTicks.await(condition, ticks);
         }
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds.get());
+        long deadline = ServerTicks.runningNanos() + TimeUnit.SECONDS.toNanos(seconds.get());
         boolean[] held = new boolean[1];
         return ServerTicks.await(
                         () -> {
                             held[0] = condition.getAsBoolean();
-                            return held[0] || System.nanoTime() - deadline >= 0;
+                            return held[0] || ServerTicks.runningNanos() - deadline >= 0;
                         },
                         Integer.MAX_VALUE)
                 .thenApply(ended -> held[0]);
