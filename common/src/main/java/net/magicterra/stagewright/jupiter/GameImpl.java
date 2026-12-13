@@ -527,6 +527,13 @@ final class GameImpl implements Game {
                         return holds;
                     },
                     budget);
+            // A wait the test thread gave up on, or whose condition threw, never sees it hold: without this the ticks
+            // left would run the frozen world until the scope ends. Through execute, so it runs ahead of a later step.
+            done.whenComplete((held, failure) -> {
+                if (failure != null) {
+                    s.execute(() -> s.tickRateManager().stopStepping());
+                }
+            });
             if (budget > 0) {
                 s.tickRateManager().stepGameIfPaused(budget);
             }

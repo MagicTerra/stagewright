@@ -27,7 +27,8 @@ ready, a limit at 6000. Chunks are generated and read on worker threads that do 
 raised its tick rate to 200 gave them six seconds, and a new plot far out in the Aether failed with "stopped loading: 0
 of 1 ready after 1200 ticks" in two runs of three. The wait now stalls after a minute with no plot's chunk becoming
 ready and gives up after ten minutes while they keep coming, whatever the tick rate, and the failure says how many
-seconds it waited. **Compiled**, with the unit tests of the stall rule.
+seconds it waited. A wait on a world the test froze that fails or is given up on stops stepping that world at once,
+where its unused ticks used to run on until the test ended. **Compiled**, with the unit tests of the stall rule.
 
 ### The CLI's scene line counts a file that did not load
 
