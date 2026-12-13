@@ -460,10 +460,40 @@ final class GameImpl implements Game {
         }
     }
 
+    /**
+     * Wait on {@code game} for {@code condition}, which ends itself in real time, at the latest after
+     * {@code limitNanos}: no ticks are counted, and {@code limitNanos} plus a margin only bounds a server that stopped
+     * ticking, where the condition is never evaluated again.
+     */
+    static void awaitInRealTime(Game game, BooleanSupplier condition, long limitNanos, String description) {
+        if (!(game instanceof GameImpl impl)) {
+            throw new IllegalStateException("a wait in real time needs a running game, not " + game);
+        }
+        impl.waitFor(
+                condition,
+                Integer.MAX_VALUE,
+                limitNanos,
+                description,
+                "the server stopped ticking before " + description + " was known");
+    }
+
     /** Whether {@code condition}, which {@code description} names, held within {@code budget} ticks. */
+    private boolean waitFor(BooleanSupplier condition, int budget, String description) {
+        return waitFor(
+                condition,
+                budget,
+                TimeUnit.MILLISECONDS.toNanos(budget * WALL_MS_PER_TICK),
+                description,
+                "the server did not run " + budget + " ticks in time");
+    }
+
+    /**
+     * Whether {@code condition}, which {@code description} names, held within {@code budget} ticks; failing with
+     * {@code stalled} once {@code wallNanos} and a margin pass with the wait unanswered.
+     */
     // A timeout is reported as an assertion with no cause on purpose: the message names the stall, not the future.
     @SuppressWarnings("PMD.PreserveStackTrace")
-    private boolean waitFor(BooleanSupplier condition, int budget, String description) {
+    private boolean waitFor(BooleanSupplier condition, int budget, long wallNanos, String description, String stalled) {
         if (server().isSameThread()) {
             throw new IllegalStateException(
                     "a tick wait was started on the server thread, which would wait for itself");
@@ -475,7 +505,7 @@ final class GameImpl implements Game {
         CompletableFuture<Boolean> done = scope != null && scope.frozeTicks()
                 ? stepping(asTheTest, budget)
                 : ServerTicks.await(asTheTest, budget);
-        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(budget * WALL_MS_PER_TICK + WALL_MARGIN_MS);
+        long deadline = System.nanoTime() + wallNanos + TimeUnit.MILLISECONDS.toNanos(WALL_MARGIN_MS);
         try {
             while (true) {
                 try {
@@ -502,7 +532,7 @@ final class GameImpl implements Game {
             }
         } catch (TimeoutException e) {
             done.cancel(false);
-            throw new AssertionError("the server did not run " + budget + " ticks in time: it is stalled or stopped");
+            throw new AssertionError(stalled + ": it is stalled or stopped");
         } catch (ExecutionException e) {
             throw rethrow(e.getCause());
         } catch (InterruptedException e) {

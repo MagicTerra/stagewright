@@ -330,12 +330,10 @@ final class PlotImpl implements Plot, ExtensionContext.Store.CloseableResource {
         int total = chunkCount();
         long[] reading = new long[2];
         ChunkProgress[] progress = new ChunkProgress[1];
-        // Evaluated on the server thread, once a tick; true also on a stall or at the limit, told apart below. Judged
-        // in wall-clock time, as the chunks come from worker threads, so the tick budget is only an outer bound.
-        game.await()
-                .within(Integer.MAX_VALUE)
-                .as("the chunks of " + this + " to load")
-                .until(() -> {
+        // Evaluated on the server thread, once a tick; true also on a stall or at the limit, told apart below.
+        GameImpl.awaitInRealTime(
+                game,
+                () -> {
                     long now = System.nanoTime();
                     if (progress[0] == null) {
                         progress[0] = new ChunkProgress(ChunkProgress.ANY_PROGRESS, CHUNK_STALL_NANOS, now);
@@ -346,7 +344,9 @@ final class PlotImpl implements Plot, ExtensionContext.Store.CloseableResource {
                     return ready == total
                             || progress[0].stalled(ready, now)
                             || progress[0].waited(now) >= CHUNK_LOAD_LIMIT_NANOS;
-                });
+                },
+                CHUNK_LOAD_LIMIT_NANOS,
+                "the chunks of " + this + " to load");
         if (reading[0] == total) {
             return;
         }
