@@ -79,6 +79,29 @@ clientFiles:
 A NeoForge client gets `earlyWindowControl = false` in its `config/fml.toml` without being asked, the rest of that file
 kept, unless the scene's `clientFiles` write the file themselves.
 
+## `client`
+
+How the game client runs: the joining client's on `dedicatedServerWithClient`, the game's own on `integratedServer`. A
+scene that declares it on a topology with no client fails rather than running without it.
+
+```yaml
+client:
+  render: true
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `render` | false | draw the world |
+
+A client the scene run starts does not draw the world unless its scene says `render: true`. Drawing the world is most
+of what a frame costs, and a client that finishes frames slowly runs fewer ticks than a server ticking faster than real
+time, so it falls behind the server it plays on. Everything else goes on as when it draws: screens and the HUD are
+drawn, what the crosshair points at is worked out, the camera follows the player, and the client's light is updated.
+The loading screen shown on joining a world or changing dimension closes once the player's chunk has arrived, rather
+than once the renderer has built it. A scene that captures frames, or
+looks at what they show, declares `render: true`; the window shows the world then too. A client started outside a scene
+run, a developer's own, draws as always.
+
 ## `peers`
 
 Other dedicated servers the scene runs beside its game, each by name, for tests that need two: a listing made on one

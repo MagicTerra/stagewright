@@ -5,6 +5,8 @@
   "minVersion": "0.8",
   "client": [
     "client.AdvancementToastAccessor",
+    "client.GameRendererMixin",
+    "client.LevelLoadStatusManagerMixin",
     "client.OptionsMixin",
     "client.SystemToastAccessor",
     "client.ToastComponentAccessor",

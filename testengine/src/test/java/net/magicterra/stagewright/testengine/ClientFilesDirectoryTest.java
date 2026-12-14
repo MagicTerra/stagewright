@@ -25,7 +25,12 @@ class ClientFilesDirectoryTest {
     }
 
     private static SceneFile scene(Map<String, String> clientFiles) {
-        return new SceneFile("s", "t", SceneFile.World.QUIET, null, Map.of(), clientFiles, List.of(), Map.of());
+        return scene(clientFiles, false);
+    }
+
+    private static SceneFile scene(Map<String, String> clientFiles, boolean clientRender) {
+        return new SceneFile(
+                "s", "t", SceneFile.World.QUIET, null, Map.of(), clientFiles, List.of(), Map.of(), clientRender);
     }
 
     @Test
@@ -48,5 +53,18 @@ class ClientFilesDirectoryTest {
     @Test
     void aDedicatedServerAloneWithNoneIsFine() {
         assertEquals(SERVER, SceneRun.clientDirectory(spec(true, null), scene(Map.of())));
+    }
+
+    @Test
+    void aDedicatedServerAloneRefusesToDrawTheWorld() {
+        IllegalStateException e = assertThrows(
+                IllegalStateException.class, () -> SceneRun.clientDirectory(spec(true, null), scene(Map.of(), true)));
+        assertTrue(e.getMessage().contains("client.render"), e.getMessage());
+    }
+
+    @Test
+    void theClientIsToldWhetherToDraw() {
+        assertEquals("-Dstagewright.client.render=false", SceneRun.clientRender(scene(Map.of())));
+        assertEquals("-Dstagewright.client.render=true", SceneRun.clientRender(scene(Map.of(), true)));
     }
 }

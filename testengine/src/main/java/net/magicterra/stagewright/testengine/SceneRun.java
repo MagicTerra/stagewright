@@ -77,6 +77,9 @@ final class SceneRun {
     /** Where a game writes its crash reports, under its working directory. */
     private static final String CRASH_REPORTS = "crash-reports";
 
+    /** The property a game client reads for {@code client.render}; the client's {@code WorldDrawing} names it too. */
+    static final String CLIENT_RENDER = "stagewright.client.render";
+
     /** How long a game may take to end after its run before the agent ends it. Shortened by the engine's own tests. */
     static volatile int agentGraceSeconds = 30;
 
@@ -264,7 +267,7 @@ final class SceneRun {
             peer = declaration.peers().isEmpty() ? null : peer(topology, spec, declaration, modsScratch);
             SceneWorlds worlds = new SceneWorlds(spec.worldDirectory(), artifacts.resolve("saves"));
             try {
-                result = supervise(spec, world, relay, artifacts, logs, worlds, loader, serverPort, peer);
+                result = supervise(spec, declaration, relay, artifacts, logs, worlds, loader, serverPort, peer);
             } finally {
                 worlds.restoreFirst();
             }
@@ -336,7 +339,8 @@ final class SceneRun {
 
     /**
      * Where {@code clientFiles} go: the joining client's directory, or the game's when it is itself a client. A scene
-     * that declares some on a topology with no client is refused rather than run without them.
+     * that declares some, or declares how its client draws, on a topology with no client is refused rather than run
+     * without them.
      */
     static Path clientDirectory(LaunchSpec spec, SceneFile declaration) {
         if (spec.companion() != null) {
@@ -345,11 +349,20 @@ final class SceneRun {
         if (!spec.server()) {
             return spec.primary().workingDirectory();
         }
-        if (!declaration.clientFiles().isEmpty()) {
-            throw new IllegalStateException("scene '" + declaration.name() + "': clientFiles needs a game client, and"
+        if (!declaration.clientFiles().isEmpty() || declaration.clientRender()) {
+            String key = declaration.clientFiles().isEmpty() ? "client.render" : "clientFiles";
+            throw new IllegalStateException("scene '" + declaration.name() + "': " + key + " needs a game client, and"
                     + " topology '" + spec.topology() + "' starts a dedicated server alone");
         }
         return spec.primary().workingDirectory();
+    }
+
+    /**
+     * Whether a game client draws the world, for the client to read. Not drawing it is what lets a client keep up with
+     * a server ticking faster than real time; a scene that captures frames asks for drawing.
+     */
+    static String clientRender(SceneFile declaration) {
+        return "-D" + CLIENT_RENDER + "=" + declaration.clientRender();
     }
 
     /** {@code spec} with both its games started without {@code exclude}, and a report entry saying which jars went. */
@@ -392,7 +405,7 @@ final class SceneRun {
 
     private TestExecutionResult supervise(
             LaunchSpec spec,
-            SceneFile.World world,
+            SceneFile declaration,
             Relay relay,
             Path artifacts,
             Path logs,
@@ -438,13 +451,15 @@ final class SceneRun {
                         "-Dstagewright.junit.scene=" + scene.name,
                         "-Dstagewright.junit.round=" + round,
                         "-Dstagewright.junit.exitWhenDone=true",
-                        "-Dstagewright.scene.world=" + world.runtimeJson()));
+                        "-Dstagewright.scene.world=" + declaration.world().runtimeJson(),
+                        // A dedicated server has no client to read it.
+                        clientRender(declaration)));
                 extra.addAll(reachCompanion(spec));
                 extra.addAll(reachPeer(peer, companionLog));
                 game = start(spec.primary(), extra, gameLog);
                 if (joined != null) {
                     String agent = joined.agentArgument(agentJar, agentGraceSeconds, AGENT_IDLE_SECONDS);
-                    companion = startSecond(spec, peer, agent, scripts, world, serverPort, companionLog);
+                    companion = startSecond(spec, peer, agent, scripts, declaration, serverPort, companionLog);
                 }
                 Duration total = Duration.ofMinutes(spec.timeoutMinutes());
                 Duration stall = spec.stallMinutes() == 0 ? total : Duration.ofMinutes(spec.stallMinutes());
@@ -609,7 +624,7 @@ final class SceneRun {
             Peer peer,
             String agent,
             List<String> scripts,
-            SceneFile.World world,
+            SceneFile declaration,
             int serverPort,
             File log)
             throws IOException {
@@ -622,10 +637,10 @@ final class SceneRun {
                             "-Dstagewright.peer.serve=" + peer.name(),
                             "-Dstagewright.junit.scripts=" + String.join(",", scripts),
                             "-Dstagewright.junit.scene=" + scene.name,
-                            "-Dstagewright.scene.world=" + world.runtimeJson()),
+                            "-Dstagewright.scene.world=" + declaration.world().runtimeJson()),
                     log);
         }
-        List<String> extra = new ArrayList<>(List.of(agent));
+        List<String> extra = new ArrayList<>(List.of(agent, clientRender(declaration)));
         // The free port the server was given; the client's own connect address carries none that fits.
         if (serverPort > 0) {
             extra.add("-Dstagewright.client.port=" + serverPort);

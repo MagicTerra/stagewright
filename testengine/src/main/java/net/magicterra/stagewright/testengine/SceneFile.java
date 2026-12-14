@@ -26,6 +26,7 @@ import org.yaml.snakeyaml.constructor.SafeConstructor;
  * @param excludedMods {@code mods.exclude}: mods the game starts without, each a mod id or a jar file name pattern
  * @param peers {@code peers}: the scene's other dedicated servers, by name, each with the {@code files} written into
  *     its directory
+ * @param clientRender {@code client.render}: whether the game client draws the world; false unless the scene asks
  */
 // One validator for the whole file: keys are checked in one fixed order and the first bad one is reported, so the
 // checks stay together; splitting it into a second class would only move the same table. The messages share the
@@ -39,14 +40,16 @@ record SceneFile(
         Map<String, String> files,
         Map<String, String> clientFiles,
         List<String> excludedMods,
-        Map<String, Map<String, String>> peers) {
+        Map<String, Map<String, String>> peers,
+        boolean clientRender) {
 
     static final String DIRECTORY = "stagewright/scenes/";
 
     /** What {@code world.from} is relative to on the test class path. */
     static final String ROOT = "stagewright/";
 
-    private static final Set<String> TOP = Set.of("topology", "world", "files", "clientFiles", "mods", "peers");
+    private static final Set<String> TOP =
+            Set.of("topology", "world", "files", "clientFiles", "client", "mods", "peers");
 
     private static final Set<String> WORLD = Set.of(
             "preset",
@@ -231,7 +234,17 @@ record SceneFile(
                 files(name, path + " files", map.get("files")),
                 files(name, path + " clientFiles", map.get("clientFiles")),
                 excludedMods(name, path + " mods", map.get("mods")),
-                peers(name, path + " peers", map.get("peers")));
+                peers(name, path + " peers", map.get("peers")),
+                clientRender(name, path + " client", map.get("client")));
+    }
+
+    private static boolean clientRender(String name, String at, Object value) {
+        if (value == null) {
+            return false;
+        }
+        Map<?, ?> client = mapping(name, at, value);
+        only(name, at, client, Set.of("render"));
+        return bool(name, at + ".render", client.get("render"), false);
     }
 
     private static Map<String, Map<String, String>> peers(String name, String at, Object value) {

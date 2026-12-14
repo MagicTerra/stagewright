@@ -77,6 +77,7 @@ that a `-D` here overrides the run's and the JVM rather than a launcher reads it
 | `-Dstagewright.junit.round=<n>` | which round of the scene this game runs, from 0: the tests that run after the game has restarted on the same world are in later rounds ([test engine](../design/test-engine.md#tests-after-a-restart)) |
 | `-Dstagewright.junit.exitWhenDone=true` | the game ends itself once its run is over |
 | `-Dstagewright.scene.world=<json>` | the part of the scene's world set once it has loaded ([scene file](scene-file.md)) |
+| `-Dstagewright.client.render=<true or false>` | the scene's `client.render`: whether a game client draws the world. A dedicated server ignores it |
 | `-Dstagewright.companion.dir=<dir>` | only with a companion: its working directory, where its WorldDriver writes `worlddriver-rpc.port`, so a test's `Client` can reach it, and `worlddriver.token`, which StageWright sends as `Authorization: Bearer <token>` when it connects; a WorldDriver that writes no token file is connected to without one |
 
 Before starting the primary, the engine also writes the scene's creation settings into `server.properties` in its
@@ -87,6 +88,7 @@ The companion gets these added:
 | Argument | Why |
 |---|---|
 | `-javaagent:<agent jar>=…` | the supervision agent, which reports the client's ticks and its end |
+| `-Dstagewright.client.render=<true or false>` | the scene's `client.render`: whether the client draws the world |
 | `-Dstagewright.client.port=<port>` | only when the primary asks for a free port: the one the engine gave its server, which the client dials instead of its connect address's |
 | `-Dsun.net.client.defaultConnectTimeout=15000`, `-Dsun.net.client.defaultReadTimeout=15000` | each unless the launch sets it, on its command line or in `JAVA_TOOL_OPTIONS` or `JDK_JAVA_OPTIONS`: vanilla fetches Mojang's blocked server list on the first dial with no timeout, and without one a request Mojang never answers holds the dial. They hold for every URL connection in that JVM that sets none, a mod's too |
 

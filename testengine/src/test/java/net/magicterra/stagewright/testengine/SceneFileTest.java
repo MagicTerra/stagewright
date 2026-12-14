@@ -57,6 +57,20 @@ class SceneFileTest {
     }
 
     @Test
+    void theClientDrawsTheWorldOnlyWhenTheSceneAsks() throws IOException {
+        assertFalse(load("topology: t\n").clientRender());
+        assertFalse(load("topology: t\nclient: {render: false}\n").clientRender());
+        assertTrue(load("topology: t\nclient: {render: true}\n").clientRender());
+    }
+
+    @Test
+    void aClientKeyThisVersionDoesNotApplyIsRefused() {
+        String message = refusal("topology: t\nclient: {framerate: 30}\n");
+        assertTrue(message.contains("framerate"), message);
+        assertTrue(refusal("topology: t\nclient: {render: yes please}\n").contains("true or false"));
+    }
+
+    @Test
     void theDocumentedExampleIsParsedFieldByField() throws IOException {
         SceneFile.World w = load("""
                 topology: dedicatedServerWithClient

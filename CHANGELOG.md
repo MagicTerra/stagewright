@@ -10,6 +10,22 @@ does not control, which is the only level that proves a claim about such code).
 
 ---
 
+## 2026-12-15
+
+### A scene's client does not draw the world unless the scene asks
+
+A client a scene run starts no longer draws the world, so it keeps up with a server ticking faster than real time:
+drawing the world is most of a frame, a client runs at most ten ticks a frame, and one that finished frames slowly fell
+behind the server it played on until the server judged its player to have floated too long. Screens and the HUD are
+still drawn, and what drawing the world gave the game is still done without it: what the crosshair points at, which
+attacking and using act on; the camera, which sound is heard from and the player drawn in the inventory screen
+measures from; and the client's light updates. The loading screen shown on joining a world or changing dimension
+closes once the player's chunk has arrived, where a drawn client waits for the renderer to build it. A scene that captures
+frames or looks at what they show declares `client: {render: true}` in its scene file; on a topology without a client
+that key is refused, as `clientFiles` is. A client started outside a scene run draws as before. **Green in the
+self-test suite** on NeoForge: `wd.validationIntegrated` and `wd.validation` 59 of 59 each, and worlddriver's client
+digging and death scenes on both a joined and an integrated client.
+
 ## 2026-12-03
 
 ### A chunk unload or reload can wait in seconds
