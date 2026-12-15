@@ -297,6 +297,11 @@ Every game the plugin starts gets them, the server and the client that joins it 
 are generated or mapped from `topologies { }`. They come after the run's own arguments and the suite's
 `jvmArgs`, so where both set the same `-D` property, this one wins. An argument cannot contain a space.
 
+How fast a machine can run the scenes is one of these too: `-Dstagewright.tickRate=100` ticks every scene that does not
+declare a `tickRate` of its own at 100 ticks a second, and its clients with it. A test that counts ticks reads the same
+at any rate; one that waits on the wall clock, or a mod that times itself in milliseconds, gets fewer ticks for the same
+wait. Raise it only as far as the suite stays green on that machine.
+
 The engine is resolved as `net.magicterra:stagewright-testengine` at the plugin's own version, from
 the project's repositories, through the `stagewrightTestEngine` configuration.
 

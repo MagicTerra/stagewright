@@ -186,7 +186,7 @@ Undeclared, these are the quiet world, never the game's own default:
 | `weather.thunder` | false | true: thunder, which is rain too |
 | `weather.frozen` | true | `doWeatherCycle` off |
 | `mobSpawning` | false | `doMobSpawning` |
-| `tickRate` | the game's | ticks per second |
+| `tickRate` | `-Dstagewright.tickRate` if the run sets it, else the game's | ticks per second |
 | `gamerules` | none | rule id to `true`, `false` or a whole number; applied last, so a rule named here wins over one the settings above imply |
 
 The engine prints every setting a scene runs with, declared or not, as a report entry named `world` on the scene.

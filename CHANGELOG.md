@@ -12,6 +12,14 @@ does not control, which is the only level that proves a claim about such code).
 
 ## 2026-12-15
 
+### A machine can set the tick rate its scenes run at
+
+`-Dstagewright.tickRate=N`, passed in `stagewright.jvmArgs`, runs every scene that declares no `tickRate` of its own at
+N ticks a second, so one machine can run a suite as fast as it stays green there without any scene file changing. A
+value under one, or not a number, stops the run naming it. **Green in the self-test suite** on Fabric: worlddriver's
+`wd.validation` and `wd.validationIntegrated` 59 of 59 each at a hundred ticks a second, and its whole suite at that
+rate in 17 minutes 56 seconds against 51 minutes 26 at twenty.
+
 ### A scene's client ticks at its server's rate
 
 A client a scene run starts ticks as fast as the server it plays on. Vanilla never ticks a client faster than twenty

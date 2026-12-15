@@ -22,6 +22,9 @@ final class SceneWorld {
 
     static final String PROPERTY = "stagewright.scene.world";
 
+    /** The tick rate of every scene that declares none, set for the machine through {@code stagewright.jvmArgs}. */
+    static final String TICK_RATE_PROPERTY = "stagewright.tickRate";
+
     /** Weather declared frozen or not lasts this long; not frozen, the cycle takes over after it. */
     private static final int WEATHER_TICKS = 1_000_000;
 
@@ -40,8 +43,9 @@ final class SceneWorld {
         overworld.setWeatherParameters(raining ? 0 : WEATHER_TICKS, raining ? WEATHER_TICKS : 0, raining, thundering);
         rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(!w.get("weatherFrozen").getAsBoolean(), server);
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(w.get("mobSpawning").getAsBoolean(), server);
-        if (w.has("tickRate")) {
-            server.tickRateManager().setTickRate(w.get("tickRate").getAsFloat());
+        float tickRate = w.has("tickRate") ? w.get("tickRate").getAsFloat() : machineTickRate();
+        if (tickRate > 0) {
+            server.tickRateManager().setTickRate(tickRate);
         }
 
         // Declared rules last, so one the scene names outright wins over one derived from time or weather.
@@ -77,6 +81,28 @@ final class SceneWorld {
                 + ", mob spawning " + rules.getBoolean(GameRules.RULE_DOMOBSPAWNING)
                 + ", tick rate " + server.tickRateManager().tickrate()
                 + ", datapacks " + server.getPackRepository().getSelectedIds();
+    }
+
+    /**
+     * The rate {@value #TICK_RATE_PROPERTY} gives a scene that declares none, or 0 when it is not set: how fast the
+     * machine running the tests can tick is the machine's, not the scene's.
+     */
+    private static float machineTickRate() {
+        String value = System.getProperty(TICK_RATE_PROPERTY);
+        if (value == null || value.isBlank()) {
+            return 0;
+        }
+        float rate;
+        try {
+            rate = Float.parseFloat(value.trim());
+        } catch (NumberFormatException e) {
+            rate = Float.NaN;
+        }
+        if (Float.isNaN(rate) || rate < 1) {
+            throw new IllegalStateException("-D" + TICK_RATE_PROPERTY + "=" + value
+                    + " is not a tick rate: it takes ticks a second, 1 or more");
+        }
+        return rate;
     }
 
     private static void checkPacks(MinecraftServer server, List<String> enable, List<String> disable) {
