@@ -12,6 +12,15 @@ does not control, which is the only level that proves a claim about such code).
 
 ## 2026-12-15
 
+### A scene's client ticks at its server's rate
+
+A client a scene run starts ticks as fast as the server it plays on. Vanilla never ticks a client faster than twenty
+times a second, so on a server set faster its player moved at a fraction of the pace of everything around it, until the
+server judged the player to have floated too long and kicked it. A frozen or stepping server's client keeps vanilla's
+twenty, which stepping counts on. A client started outside a scene run ticks as before. **Green in the self-test
+suite** on Fabric: worlddriver's client scenes at a hundred ticks a second ran to the end with every player kept; the
+few that failed are bot reflexes that hit or block within a tick of their window.
+
 ### A scene's client does not draw the world unless the scene asks
 
 A client a scene run starts no longer draws the world, so it keeps up with a server ticking faster than real time:

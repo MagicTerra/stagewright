@@ -7,6 +7,7 @@
     "client.AdvancementToastAccessor",
     "client.GameRendererMixin",
     "client.LevelLoadStatusManagerMixin",
+    "client.MinecraftMixin",
     "client.OptionsMixin",
     "client.SystemToastAccessor",
     "client.ToastComponentAccessor",
