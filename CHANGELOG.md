@@ -12,6 +12,21 @@ does not control, which is the only level that proves a claim about such code).
 
 ## 2026-12-15
 
+### A scene's client ticks in step with its server
+
+A scene server now starts no tick until each client the run drives has run a tick after the last one and sent what it
+did in it, and that client ticks only when its server has. A client on its own clock ticks at some point between two
+server ticks; at twenty ticks a second that point almost always falls after the server's last tick has reached it and
+before its input is due, but at a hundred it often did not, so the scenes that hinge on one tick, a sword swing before a
+creeper lights or a shield raised before a fireball lands, passed or failed by chance. In step, they see the same ticks
+at any rate. The server pings each player after every tick with vanilla's ping, tagged as a scene run's: a client that
+is not a scene run's answers at once and is never waited for, and one that stops answering is waited for a second, then
+not again until it answers. A frozen or stepping server's client keeps its own clock. A scene client that does not
+draw the world also no longer caps its frame rate, since in step every frame the limiter sleeps is time the server
+waits. **Green in the self-test suite** on Fabric: worlddriver's whole suite at a hundred ticks a second in 17 minutes
+59 seconds, its creeper, arrow and fireball reflex scenes all passing where they had failed by chance at that rate; the
+four failures left compare the bot's time or errors with a person's or another body's.
+
 ### A machine can set the tick rate its scenes run at
 
 `-Dstagewright.tickRate=N`, passed in `stagewright.jvmArgs`, runs every scene that declares no `tickRate` of its own at

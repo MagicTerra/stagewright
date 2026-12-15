@@ -5,6 +5,7 @@ import net.magicterra.stagewright.driver.DriverRuntime;
 import net.magicterra.stagewright.harness.AgentBridge;
 import net.magicterra.stagewright.jupiter.JupiterRun;
 import net.magicterra.stagewright.jupiter.LeasedPlots;
+import net.magicterra.stagewright.lockstep.ServerLockstep;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -132,6 +133,7 @@ public final class StageWrightCommon {
         for (ServerLevel level : server.getAllLevels()) {
             level.resetEmptyTime();
         }
+        ServerLockstep.afterTick(server);
         if (++serverTicks % AGENT_TICK_INTERVAL == 0) {
             AgentBridge.system().ticks(serverTicks);
         }

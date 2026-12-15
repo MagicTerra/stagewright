@@ -95,15 +95,18 @@ client:
 
 A client the scene run starts ticks at its server's rate, where any other client never ticks faster than twenty times
 a second; on a faster server it would play its player at a fraction of the server's pace until the server kicked it
-for flying. It also does not draw the world unless its scene says `render: true`. Drawing the world is most of what a
-frame costs, a client runs at most ten ticks a frame, and a client that finishes frames slowly runs fewer ticks than a
-server ticking faster than real time, so it falls behind the server it plays on. Everything else goes on as when it
-draws: screens and the HUD are drawn, what the crosshair points at is worked out, the camera follows the player, and
-the client's light is updated.
-The loading screen shown on joining a world or changing dimension closes once the player's chunk has arrived, rather
-than once the renderer has built it. A scene that captures frames, or
-looks at what they show, declares `render: true`; the window shows the world then too. A client started outside a scene
-run, a developer's own, draws as always.
+for flying. It also ticks in step with its server: the server starts no tick until the client has run one after the
+last and sent what it did in it, so each client tick sees the server's last tick and its input lands in the next, at
+any rate, as a client on the same machine at twenty ticks a second almost always does. A client that does not answer
+within a second is not waited for until it does, and a frozen or stepping server's client keeps its own clock. It
+does not draw the world unless its scene says `render: true`, and with the world undrawn its frame rate is not capped.
+Drawing the world is most of what a frame costs, a client runs at most ten ticks a frame, and a client that finishes
+frames slowly runs fewer ticks than a server ticking faster than real time, so it falls behind the server it plays on.
+Everything else goes on as when it draws: screens and the HUD are drawn, what the crosshair points at is worked out,
+the camera follows the player, and the client's light is updated. The loading screen shown on joining a world or
+changing dimension closes once the player's chunk has arrived, rather than once the renderer has built it. A scene that
+captures frames, or looks at what they show, declares `render: true`; the window shows the world then too. A client
+started outside a scene run, a developer's own, draws as always.
 
 ## `peers`
 

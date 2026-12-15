@@ -5,6 +5,7 @@
   "minVersion": "0.8",
   "client": [
     "client.AdvancementToastAccessor",
+    "client.ClientCommonPacketListenerLockstepMixin",
     "client.GameRendererMixin",
     "client.LevelLoadStatusManagerMixin",
     "client.MinecraftMixin",
@@ -15,7 +16,9 @@
     "client.TutorialToastAccessor"
   ],
   "mixins": [
-    "MinecraftServerStopMixin"
+    "MinecraftServerLockstepMixin",
+    "MinecraftServerStopMixin",
+    "ServerCommonPacketListenerLockstepMixin"
   ],
   "injectors": {
     "defaultRequire": 1

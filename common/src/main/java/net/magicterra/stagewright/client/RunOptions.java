@@ -14,7 +14,7 @@ import net.minecraft.client.NarratorStatus;
 import net.minecraft.client.Options;
 
 /**
- * The four client settings a scene run cannot be correct without — set in memory, never saved.
+ * The client settings a scene run cannot be correct without — set in memory, never saved.
  *
  * <ul>
  *   <li>{@code pauseOnLostFocus:false} — vanilla singleplayer pauses when the window is deactivated. On a developer's
@@ -28,18 +28,22 @@ import net.minecraft.client.Options;
  *       per frame, so the client falls to half the integrated server's rate and every tick-budgeted scene fails in a
  *       body-shaped way. Measured: three jstacks of a 1 fps run sat in {@code RenderSystem.flipFrame}, and the failing
  *       scenes came in at almost exactly 2x their green tick counts.
+ *   <li>{@code maxFps} unlimited, on a client that does not draw the world — a client in step with its server runs a
+ *       tick in the frame after the one that read the server's ping ({@link ClientLockstep}), so every millisecond the
+ *       frame limiter sleeps is a millisecond the server waits. An undrawn frame costs about one, so uncapped there are
+ *       many to each tick.
  * </ul>
  *
  * <p>They are set in memory and never written into {@code options.txt}: the game directory may be a player's own
  * {@code .minecraft}, where that file holds their key bindings. In memory is not enough by itself: the game saves its
  * options whenever a tutorial step advances, the first server is joined or a resource pack fails to load, and each save
- * would write these four values with it. So every save is followed by {@link #restoreFile}, which puts the file's own
- * lines for these keys back.
+ * would write these values with it. So every save is followed by {@link #restoreFile}, which puts the file's own lines
+ * for these keys back.
  */
 public final class RunOptions {
 
     private static final List<String> KEYS =
-            List.of("pauseOnLostFocus", "onboardAccessibility", "narrator", "enableVsync");
+            List.of("pauseOnLostFocus", "onboardAccessibility", "narrator", "enableVsync", "maxFps");
 
     /**
      * The file's own line for each key before the run; a key the file lacked is absent. Null until {@link #apply} runs,
@@ -70,11 +74,14 @@ public final class RunOptions {
         options.onboardAccessibility = false;
         options.narrator().set(NarratorStatus.OFF);
         options.enableVsync().set(false);
+        if (WorldDrawing.skipped()) {
+            options.framerateLimit().set(Options.UNLIMITED_FRAMERATE_CUTOFF);
+        }
         StageWrightCommon.LOG.info(
                 "[{}] run options set in memory: {} (options.txt keeps its own)", StageWrightCommon.MOD_ID, KEYS);
     }
 
-    /** After {@code Options.save}: the run's four values out of the file, the player's back in. */
+    /** After {@code Options.save}: the run's values out of the file, the player's back in. */
     public static void restoreFile(File file) {
         Map<String, String> saved = original;
         if (saved == null) {
