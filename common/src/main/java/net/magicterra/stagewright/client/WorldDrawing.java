@@ -8,6 +8,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.world.entity.Entity;
 
 /**
@@ -36,7 +37,12 @@ public final class WorldDrawing {
      * and dimension change would hold the screen up until its thirty-second timeout.
      */
     public static boolean sectionShown(LevelRenderer renderer, ClientLevel level, BlockPos pos) {
-        return SKIPPED ? level.hasChunkAt(pos) : renderer.isSectionCompiled(pos);
+        // Not level.hasChunkAt: a client level answers true to it for every chunk, received or not.
+        return SKIPPED
+                ? level.getChunkSource()
+                        .hasChunk(
+                                SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()))
+                : renderer.isSectionCompiled(pos);
     }
 
     /**

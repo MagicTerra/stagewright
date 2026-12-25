@@ -19,7 +19,8 @@ public final class ClientTicks {
             return null;
         }
         TickRateManager rate = level.tickRateManager();
-        // Frozen or stepping, vanilla's answer is the plain twenty a second, and stepping counts on it.
-        return rate.runsNormally() ? rate.millisecondsPerTick() : null;
+        // Not runsNormally, which holds while a frozen world steps. Frozen or stepping, vanilla's answer is the plain
+        // twenty a second, and stepping counts on it.
+        return rate.isFrozen() ? null : rate.millisecondsPerTick();
     }
 }

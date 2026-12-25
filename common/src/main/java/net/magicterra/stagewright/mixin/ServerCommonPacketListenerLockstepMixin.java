@@ -27,7 +27,7 @@ public abstract class ServerCommonPacketListenerLockstepMixin {
     @Inject(method = "handlePong", at = @At("HEAD"))
     @SuppressWarnings({"PMD.UnusedPrivateMethod", "PMD.UnusedFormalParameter"}) // Mixin calls it with its signature
     private void stagewright$answered(ServerboundPongPacket packet, CallbackInfo ci) {
-        if (ServerLockstep.ours(packet.getId())) {
+        if (ServerLockstep.isAnswer(packet.getId())) {
             ServerCommonPacketListenerImpl self = (ServerCommonPacketListenerImpl) (Object) this;
             PacketUtils.ensureRunningOnSameThread(packet, self, server);
             ServerLockstep.answered(self, packet.getId());
