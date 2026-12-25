@@ -20,6 +20,11 @@ waits for it again before killing it: about twice the agent's grace, when the ag
 `SceneRun` passes the game class names only (`-Dstagewright.junit.classes`); a method the Gradle filter dropped runs
 anyway, unreported.
 
+## A breakpoint of over ten minutes fails a plot's chunk wait
+
+`GameImpl.waitFor` bounds the test thread's wait by the wall clock, so a whole-game pause that outlasts the margin fails
+it as a stopped server, although the wait's own limit counts such a pause as five seconds.
+
 ## Fabric Loom 1.19 has not run a suite
 
 Loom 1.19 needs Gradle 9.8. The plugin runs on Gradle 9 now; a suite on Loom 1.19 has not been run.

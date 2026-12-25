@@ -10,6 +10,25 @@ does not control, which is the only level that proves a claim about such code).
 
 ---
 
+## 2026-12-24
+
+### Lockstep keeps to the clients a run drives, and lets go of a frozen world
+
+Only a client a scene run starts makes its server wait. Every client that answered the tagged ping was taken for one,
+and a vanilla client answers at once, so a developer who joined to watch slowed the server to their frame rate and
+round trip; a driven client now tags its answer differently. A frozen world's client keeps its own clock while the
+world steps as well, where it fell back into step and then ran no ticks for a quarter of a second after. A client that
+stalled drops the ticks past ten it owes, as vanilla does, rather than running hundreds in a burst; below four ticks a
+second it no longer slips in ticks of its own between two of the server's; and a client that disconnects while it owes
+an answer no longer holds its server up for a second. **Green in the self-test suite** on NeoForge: worlddriver's
+client scenes and `wd.validationIntegrated`.
+
+### An undrawn client's loading screen waits for the chunk
+
+The loading screen of a client that does not draw the world closed before the player's chunk had arrived: the client's
+level answers that it has every chunk it is asked for. It now asks the chunk source. **Green in the self-test suite**
+on NeoForge, as above.
+
 ## 2026-12-15
 
 ### A scene's client ticks in step with its server
